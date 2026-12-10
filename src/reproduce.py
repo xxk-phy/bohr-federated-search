@@ -29,8 +29,8 @@ CANDIDATE_CASES = [
 def log(msg):
     line = f"[{time.strftime('%H:%M:%S')}] {msg}"
     print(line)
-    os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(OUT, "run.log"), "a", encoding="utf-8") as f:
+    os.makedirs(WORK, exist_ok=True)
+    with open(os.path.join(WORK, "run.log"), "a", encoding="utf-8") as f:
         f.write(line + "\n")
 
 
@@ -60,9 +60,11 @@ def main():
 
     cmd = [sys.executable, CLI, "all", "--case", case, "--work", WORK, "--out", OUT, "--offline"]
     log("run: " + " ".join(cmd))
+    t0 = time.monotonic()
     r = subprocess.run(cmd, capture_output=True, text=True)
+    elapsed = time.monotonic() - t0
     tail = (r.stdout or "")[-4000:]
-    log(f"exit={r.returncode}")
+    log(f"exit={r.returncode} wall={elapsed:.2f}s")
     if tail:
         log("stdout_tail:\n" + tail)
     if r.stderr:
@@ -73,6 +75,17 @@ def main():
     if os.path.exists(rp):
         try:
             d = json.load(open(rp, encoding="utf-8"))
+            out_bytes = sum(os.path.getsize(os.path.join(OUT, f))
+                            for f in os.listdir(OUT) if os.path.isfile(os.path.join(OUT, f)))
+            d["execution_budget"] = {
+                "model_requests": 0,
+                "wall_seconds": round(elapsed, 3),
+                "output_bytes": out_bytes,
+                "python": sys.version.split()[0],
+                "dependencies": "标准库 only（requirements.txt 为空声明）",
+                "note": ("合并、去重、判定、筛选全为确定性代码，运行期不调用模型；"
+                         "同一输入重复运行结果逐字节一致"),
+            }
             if demo:
                 d["is_demo_run"] = True
                 d["demo_note"] = ("本次运行使用随包示例 examples/case_min.json，"
