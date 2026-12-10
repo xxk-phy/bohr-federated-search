@@ -126,9 +126,15 @@ def validate(case_path, out_dir, work_dir=None):
         add("C8", "状态与缺口一致", True, f"status={result.get('status')} gaps_high={gaps_high}")
 
     # 可重复性：记录顺序稳定（按 evidence_ref 升序）
+    # 可重复性：结果按相关性 rank 排序且 rank 连续；没有 rank 时退化为 ID 升序
+    ranks = [r.get("rank") for r in recs]
     refs = [r.get("evidence_ref") for r in recs]
-    add("C9", "记录顺序稳定（按 ID 升序）", refs == sorted([x for x in refs if x]) or len(refs) < 2,
-        f"first={refs[:3]}")
+    if all(isinstance(x, int) for x in ranks) and ranks:
+        ordered = ranks == list(range(1, len(ranks) + 1))
+        add("C9", "记录顺序稳定（按相关性 rank 连续升序）", ordered, f"first={ranks[:3]}")
+    else:
+        add("C9", "记录顺序稳定（按 ID 升序）",
+            refs == sorted([x for x in refs if x]) or len(refs) < 2, f"first={refs[:3]}")
 
     # 单源记录必须被标注
     n_single = result.get("summary", {}).get("n_single_source", 0)
