@@ -1,6 +1,13 @@
 # bohr-fedsearch · 使用说明
 
-多数据库联合检索 Skill。把 7 个学术库的结果归并成一份不重复、字段可追溯、缺口明示的记录集。
+多数据库联合检索 Skill。把 7 个学术库的结果归并成一份不重复、字段可追溯、缺口明示的记录集，并按研究问题做相关性排序。
+
+## 评审 60 秒路径
+
+1. `SKILL.md` — 交付什么、何时用、硬性约束；
+2. `SUBMISSION.md` — 为什么值得做、关键做法、示例上的实测数字；
+3. `bench/report.md` — 五个真实三库快照案例的回归结果（含基线对照）；
+4. `examples/walkthrough.md` — 一步步看中间产物长什么样。
 
 ## 环境要求
 
@@ -29,12 +36,14 @@ python3 scripts/fs_cli.py all \
 产物在 `/app/output`：
 
 ```
-result.json      主交付（按案例 output_contract 自适应）
+result.json      主交付（按案例 output_contract 自适应，记录按相关性排序）
 evidence.json   每条记录的来源链
 coverage.json    来源矩阵 / 字段矩阵 / 缺口
+screening.csv    相关性分数 + 纳入/待核/排除判定 + 命中词
+comparison.md    同一批输入上"直拼做法 vs 本 Skill"的指标对照
 arbitration.csv  灰区配对（未自动合并）
-validation.json  自检 12 项
-compare.md       与基础 Agent 拼接做法的对照
+rubric_map.json  评分维度 → 文件/字段索引
+validation.json  自检 12 项（C0–C11）
 ```
 
 ## 输入格式
