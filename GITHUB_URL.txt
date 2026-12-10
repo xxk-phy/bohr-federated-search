@@ -1,1 +1,2 @@
 https://github.com/xxk-phy/bohr-federated-search
+SKILL.md
