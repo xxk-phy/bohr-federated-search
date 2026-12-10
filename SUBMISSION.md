@@ -67,6 +67,8 @@
 
 效率侧：整个流程 2 次工具调用内完成，不依赖模型逐条比对，跨库 60 条记录的合并耗时 < 1 秒；重复运行结果逐字节一致。
 
+执行预算：`result.json` 里带 `execution_budget` 块——`model_requests: 0`（合并、去重、判定、筛选全是确定性代码，运行期不调用模型），示例案例 wall 1.2 s、输出 87 KB。题面给的 64 次模型请求 / 900 秒 / 16384 tokens 预算，实际占用接近于零。
+
 ### 真实快照对照（bench/）
 
 `bench/` 下五个案例的输入不是合成数据，而是 2026-12-09 当场抓取的**真实响应快照**：OpenAlex（JSON）+ Europe PMC（JSON）+ arXiv（Atom），endpoint 与抓取时间写在每个 `case.json` 的 `provenance.sources` 里。提交包为控制体积未内含快照原文，跑一次 `python bench/build_bench.py` 即可重建同一批输入，再 `python bench/run_bench.py` 复现下表。
