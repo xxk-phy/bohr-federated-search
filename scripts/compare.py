@@ -3,8 +3,7 @@
 放在同一份输入上比较，产出可复核的 compare.md。
 
 用法：
-    python3 scripts/baseline_naive.py --work /app/work --out /app/output
-    python3 scripts/compare.py --work /app/work --out /app/output
+        python3 scripts/compare.py --work /app/work --out /app/output
 """
 from __future__ import annotations
 
@@ -106,9 +105,8 @@ def main():
         lines.append(f"| {f} | {bm['field_fill'].get(f, 0):.0%} | {om['field_fill'].get(f, 0):.0%} |")
     lines.append("")
     lines.append("## 复算方式\n")
-    lines.append("```")
-    lines.append("python3 scripts/baseline_naive.py --work /app/work --out /app/output")
-    lines.append("python3 scripts/compare.py        --work /app/work --out /app/output")
+    lines.append("python3 scripts/fs_cli.py all --case /input/case.json --work /app/work --out /app/output")
+    lines.append("python3 scripts/compare.py --work /app/work --out /app/output")
     lines.append("```")
     lines.append("")
     lines.append("> 基础 Agent 的形态按题意定义为「同一查询机械复制到各库 + 响应直接拼接」；")
