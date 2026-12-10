@@ -133,10 +133,21 @@ def record_view(merged, container_fields):
     return view
 
 
-def build_result(case, profile, merged, coverage, plan=None, run_meta=None):
+def build_result(case, profile, merged, coverage, plan=None, run_meta=None, screening=None):
     cid = (case or {}).get("case_id") or (case or {}).get("id") or (profile or {}).get("case_id") or "unknown-case"
     c = detect_contract(case or {})
     records = [record_view(m, c["fields"]) for m in merged]
+    if screening:
+        by_id = {r["merged_id"]: r for r in screening["ranking"]}
+        for rec, m in zip(records, merged):
+            s = by_id.get(m["merged_id"]) or {}
+            rec["rank"] = s.get("rank")
+            rec["relevance_score"] = s.get("score")
+            rec["screening_decision"] = s.get("decision")
+            rec["screening_reason"] = s.get("reason")
+            rec["matched_query_terms"] = s.get("matched_terms")
+        # 交付顺序按相关性，而不是按内部 ID：调用方拿到就能用
+        records.sort(key=lambda r: (r.get("rank") is None, r.get("rank") or 10 ** 6))
 
     result = {
         "case_id": cid,
@@ -164,10 +175,15 @@ def build_result(case, profile, merged, coverage, plan=None, run_meta=None):
         "field_coverage": coverage["field_matrix"],
         "gaps": coverage["gaps"],
         "reference_comparison": coverage["reference_comparison"],
+        "screening": ({"n_records": screening["n_records"], "counts": screening["counts"],
+                       "policy": screening["policy"], "query_terms": screening["terms"][:15]}
+                      if screening else None),
         "artifacts": {
             "evidence": "evidence.json",
             "arbitration": "arbitration.csv",
             "coverage": "coverage.json",
+            "screening": "screening.csv",
+            "comparison": "comparison.md",
             "merged": "merged.json",
             "plan": "plan.json" if plan else None,
         },
@@ -194,7 +210,7 @@ def build_result(case, profile, merged, coverage, plan=None, run_meta=None):
     return result
 
 
-def write_outputs(out_dir, result, merged, clusters, arbitration, coverage, logs):
+def write_outputs(out_dir, result, merged, clusters, arbitration, coverage, logs, screening=None):
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "result.json"), "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
@@ -235,4 +251,7 @@ def write_outputs(out_dir, result, merged, clusters, arbitration, coverage, logs
         json.dump(clusters, f, ensure_ascii=False, indent=2)
     with open(os.path.join(out_dir, "run_log.json"), "w", encoding="utf-8") as f:
         json.dump(logs, f, ensure_ascii=False, indent=2)
+    if screening:
+        import core_screen
+        core_screen.write_csv(os.path.join(out_dir, "screening.csv"), screening)
     return sorted(os.listdir(out_dir))
