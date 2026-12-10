@@ -27,7 +27,15 @@
 6. **自检 12 项**。其中最关键的一条：结果里每个 DOI 都必须能在原始响应里找到——从机制上禁止编造。
 
 输入：`/input/case.json`（研究问题、来源清单、案例原始响应、output_contract、参考集，均可选）。
-输出：`/app/output/result.json` 为主交付，另附 `evidence.json`（逐条来源链）、`coverage.json`、`arbitration.csv`、`validation.json`，以及 `contract_echo`——把案例声明的 output_contract 逐键原样回显，每个键标 `filled` / `null_no_source`。只做侦察时可先跑 `fs_cli.py introspect`：盘点 `/input` 目录、识别案例形状、列出可用来源，不产生交付物。
+输出：`/app/output/result.json` 为主交付，另附 `evidence.json`（逐条来源链）、`coverage.json`、`arbitration.csv`、`screening.csv`（相关性排序与纳入判定）、`comparison.md`（同条件对照）、`validation.json`，以及 `contract_echo`——把案例声明的 output_contract 逐键原样回显，每个键标 `filled` / `null_no_source`。只做侦察时可先跑 `fs_cli.py introspect`：盘点 `/input` 目录、识别案例形状、列出可用来源，不产生交付物。另有一份 `rubric_map.json`，把评分维度直接指到对应交付物，评审可逐项打开核对。
+
+### 排序与筛选（题面要求的"排序/筛选结果"）
+
+合并后的记录不是原样堆给调用方，而是先用研究问题的实词打分再排序：
+
+\[ \text{score} = 0.50\cdot c_{\text{title}} + 0.30\cdot c_{\text{abstract}} + 0.10\cdot r_{\text{recency}} + 0.10\cdot r_{\text{cites}} \]
+
+\(c\) 为题名/摘要中命中研究问题实词的比例，时效按 30 年线性折算，被引做 \(\log(1+x)/\log(201)\) 压缩。据此给每条记录 `include / review / exclude` 三档判定、命中词与理由，写入 `screening.csv`，并让 `result.json` 的记录按该顺序输出。**不丢弃任何记录**——筛掉就等于掩盖漏检，宁可标 `review` 交人工。
 
 适用条件：需要跨库检索并交付可复核候选集的任务。
 
@@ -74,6 +82,8 @@
 合计 162 条原始响应：基线（DOI/题名硬去重）只识别出 1 条重复；本 Skill 合并 4 条，多出的 3 条全是**无 DOI 的同文**——arXiv 预印本与期刊版、或库内重复，必须靠"题名精确/近似 + 年份 ±1 + 作者重叠"才能判定。同时来源可追溯率从 0 提到 100%，五个案例自检全过。
 
 这条对照也暴露一个真实现象并已如实写进报告：不同库对同一查询的排序差异极大（案例 01/03/04 里三库前 20 命中几乎不重叠），所以"跨库交叉命中数"本身不能当质量指标，能说清的只有"哪些是同一篇、每条从哪来、哪几个库没查成"。
+
+另外，每次运行都会在 `/app/output` 里现场生成 `comparison.md`：用**该案例自己的原始响应**算"基础做法直拼"与"本 Skill"的差值（重复识别数、来源可追溯率、缺口声明数、字段填充率），不依赖本仓库预先算好的数字。评审看到的是这次运行的结果，不是作者的自述。
 
 ## 复现
 
