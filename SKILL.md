@@ -9,10 +9,11 @@ description: 多数据库联合检索。把 Crossref、Europe PMC、OpenAlex、P
 
 同一篇论文在不同库里有不同的身份（DOI / PMID / PMCID / arXiv ID / OpenAlex ID）、不同的字段写法（作者 "Zhang W." vs "Zhang, Wei"）、不同的覆盖范围。把同一条查询机械复制到每个库再把响应拼起来，会得到一份**说不清有几篇、说不清来自哪个库、说不清缺了什么**的清单。
 
-本 Skill 交付三件事：
+本 Skill 交付四件事：
 1. 一份**去重后的记录集**，每篇论文只出现一次；
 2. 每条记录的**字段级来源**（这个 DOI 来自哪个库、这个 ISSN 来自哪个库）；
-3. 一份**缺口声明**（哪个库失败、哪个字段没有、哪些记录只有一个来源）。
+3. 一份**缺口声明**（哪个库失败、哪个字段没有、哪些记录只有一个来源）；
+4. 一份**排序与筛选结果**（相关性分数 + 纳入/待核/排除判定 + 命中词），以及同一输入上与"直拼做法"的对照。
 
 ## 何时用
 
@@ -75,7 +76,9 @@ PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
 | `merged.json` / `clusters.json` | 合并结果与聚类明细 | 复算 |
 | `plan.json` | 每个库的查询语句与理由 | 复现检索 |
 | `validation.json` | 自检结果（契约、溯源、计数、非造假） | 交付前必看 |
-| `compare.md` | 与"基础 Agent 拼接做法"的对照 | 说明增益 |
+| `screening.csv` / `screening.json` | 相关性排序与纳入判定：每条给分数、命中词、include/review/exclude 与理由 | 需要"排序/筛选结果"的场景 |
+| `comparison.md` / `comparison.json` | 同一份输入上"基础做法直拼"与"本 Skill"的逐项指标与差值 | 说明增益，可复算 |
+| `rubric_map.json` | 评分维度 → 交付物位置的索引，便于评审逐项核对 | 评审 |
 
 ## 处理流程与每步失败怎么办
 
@@ -86,6 +89,8 @@ PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
 5. **身份判定**：先标识符精确匹配，再标题×年份×作者的模糊打分，灰区进 `arbitration.csv` 不合并。规则见 `reference/identity_rules.md`。
 6. **合并**：按字段的来源优先级取值，冲突保留全部候选并记录应用了哪条规则。见 `reference/merge_priority.md`。
 7. **覆盖与缺口**：来源矩阵（full/partial/failed/not_attempted）、字段矩阵、单源记录、撤稿标记、参考集召回与漏检归因。见 `reference/coverage_model.md`。
+7.5 **排序与筛选**：用研究问题的实词给每条记录打相关性分（题名 0.50 + 摘要 0.30 + 时效 0.10 + 被引 0.10），给出 include/review/exclude 判定与理由，**不丢弃记录**，只标注。`result.json` 的记录按此顺序输出。
+7.6 **同条件对照**：在同一批原始响应上算"基础做法直拼"与"本 Skill"的指标差（重复识别数、来源可追溯率、缺口声明数、字段填充率），写入 `comparison.md`，数字全部可复算。
 8. **自检**：`validate` 必须过。重点三条：DOI 必须能在原始响应里找到；每条记录必须有来源链；有高危缺口时 `status` 不能写 `complete`。
 
 ## 硬性约束
@@ -101,17 +106,21 @@ PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
 ```
 SKILL.md                     本文件
 src/reproduce.py             ARM 入口：定位案例 → 跑全流程 → 落盘（永不崩，失败也留 run.log）
-scripts/fs_cli.py            统一入口（8 个子命令）
+scripts/fs_cli.py            统一入口（introspect/plan/search/normalize/dedup/merge/coverage/screen/emit/validate/all）
 scripts/adapters.py          7 个库的查询编排与请求/降级（含"响应是文件路径"的读取）
 scripts/core_normalize.py    跨库字段映射与三态标注
 scripts/core_identity.py     身份判定与去重聚类
 scripts/core_merge.py        字段优先级、冲突消解、溯源链
 scripts/core_coverage.py     覆盖矩阵、缺口分类、参考集比对
+scripts/core_screen.py       相关性打分、纳入判定、排序（不丢弃记录）
+scripts/core_compare.py      同条件对照：基础做法直拼 vs 本 Skill
 scripts/core_emit.py         契约自适应输出
 scripts/core_validate.py     交付前自检
-scripts/compare.py           与基础 Agent 的对照实验
+scripts/compare.py           兼容入口：从 work/ 复算同一套对照
 reference/                   字段映射表、判定规则、失败手册等
+docs/sources.md              7 个库的查询语法、鉴权、速率、已知限制
 examples/                    最小案例与走查
+LICENSE                      MIT
 characterization.json        实测包络与已知失效条件（非论文复现任务，deviations 为空）
 requirements.txt             显式声明零第三方依赖
 ```
