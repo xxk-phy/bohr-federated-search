@@ -49,7 +49,7 @@
         },
         {
           "id": "C6",
-          "name": "evidence.jsonl 覆盖全部记录",
+          "name": "evidence.json 覆盖全部记录",
           "ok": true,
           "detail": "evidence=45 records=45"
         },
@@ -67,9 +67,9 @@
         },
         {
           "id": "C9",
-          "name": "记录顺序稳定（按 ID 升序）",
+          "name": "记录顺序稳定（按相关性 rank 连续升序）",
           "ok": true,
-          "detail": "first=['fed:0219964af3d8', 'fed:09a4b28140ff', 'fed:0b03c7ec7fcd']"
+          "detail": "first=[1, 2, 3]"
         },
         {
           "id": "C10",
@@ -81,10 +81,10 @@
           "id": "C11",
           "name": "结果指纹已生成",
           "ok": true,
-          "detail": "digest=1f0604162e00"
+          "detail": "digest=d0fa3dd4c214"
         }
       ],
-      "digest": "1f0604162e00",
+      "digest": "d0fa3dd4c214",
       "n_records": 45,
       "container": "results",
       "failed": []
@@ -140,7 +140,7 @@
         },
         {
           "id": "C6",
-          "name": "evidence.jsonl 覆盖全部记录",
+          "name": "evidence.json 覆盖全部记录",
           "ok": true,
           "detail": "evidence=24 records=24"
         },
@@ -158,9 +158,9 @@
         },
         {
           "id": "C9",
-          "name": "记录顺序稳定（按 ID 升序）",
+          "name": "记录顺序稳定（按相关性 rank 连续升序）",
           "ok": true,
-          "detail": "first=['fed:08cde8138d2d', 'fed:091cb2e5655a', 'fed:0951dc155cba']"
+          "detail": "first=[1, 2, 3]"
         },
         {
           "id": "C10",
@@ -172,10 +172,10 @@
           "id": "C11",
           "name": "结果指纹已生成",
           "ok": true,
-          "detail": "digest=b683439e5320"
+          "detail": "digest=a92ccb3eb8be"
         }
       ],
-      "digest": "b683439e5320",
+      "digest": "a92ccb3eb8be",
       "n_records": 24,
       "container": "results",
       "failed": []
@@ -231,7 +231,7 @@
         },
         {
           "id": "C6",
-          "name": "evidence.jsonl 覆盖全部记录",
+          "name": "evidence.json 覆盖全部记录",
           "ok": true,
           "detail": "evidence=25 records=25"
         },
@@ -249,9 +249,9 @@
         },
         {
           "id": "C9",
-          "name": "记录顺序稳定（按 ID 升序）",
+          "name": "记录顺序稳定（按相关性 rank 连续升序）",
           "ok": true,
-          "detail": "first=['fed:08d912a3ccf2', 'fed:0e445511814d', 'fed:25faa8b5c5b0']"
+          "detail": "first=[1, 2, 3]"
         },
         {
           "id": "C10",
@@ -263,10 +263,10 @@
           "id": "C11",
           "name": "结果指纹已生成",
           "ok": true,
-          "detail": "digest=51526f0fd098"
+          "detail": "digest=203e0f20454a"
         }
       ],
-      "digest": "51526f0fd098",
+      "digest": "203e0f20454a",
       "n_records": 25,
       "container": "results",
       "failed": []
@@ -322,7 +322,7 @@
         },
         {
           "id": "C6",
-          "name": "evidence.jsonl 覆盖全部记录",
+          "name": "evidence.json 覆盖全部记录",
           "ok": true,
           "detail": "evidence=44 records=44"
         },
@@ -340,9 +340,9 @@
         },
         {
           "id": "C9",
-          "name": "记录顺序稳定（按 ID 升序）",
+          "name": "记录顺序稳定（按相关性 rank 连续升序）",
           "ok": true,
-          "detail": "first=['fed:09a4b28140ff', 'fed:0b03c7ec7fcd', 'fed:16c489d3acfc']"
+          "detail": "first=[1, 2, 3]"
         },
         {
           "id": "C10",
@@ -354,10 +354,10 @@
           "id": "C11",
           "name": "结果指纹已生成",
           "ok": true,
-          "detail": "digest=36b6d69c34c3"
+          "detail": "digest=eff3c7aa9e72"
         }
       ],
-      "digest": "36b6d69c34c3",
+      "digest": "eff3c7aa9e72",
       "n_records": 44,
       "container": "results",
       "failed": []
@@ -413,7 +413,7 @@
         },
         {
           "id": "C6",
-          "name": "evidence.jsonl 覆盖全部记录",
+          "name": "evidence.json 覆盖全部记录",
           "ok": true,
           "detail": "evidence=20 records=20"
         },
@@ -431,9 +431,9 @@
         },
         {
           "id": "C9",
-          "name": "记录顺序稳定（按 ID 升序）",
+          "name": "记录顺序稳定（按相关性 rank 连续升序）",
           "ok": true,
-          "detail": "first=['fed:02666327239f', 'fed:07ae7da4f612', 'fed:0d4452b2c0b9']"
+          "detail": "first=[1, 2, 3]"
         },
         {
           "id": "C10",
@@ -445,10 +445,10 @@
           "id": "C11",
           "name": "结果指纹已生成",
           "ok": true,
-          "detail": "digest=05dab4997414"
+          "detail": "digest=747f788f8fdb"
         }
       ],
-      "digest": "05dab4997414",
+      "digest": "747f788f8fdb",
       "n_records": 20,
       "container": "results",
       "failed": []
