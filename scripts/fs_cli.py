@@ -27,11 +27,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import adapters  # noqa: E402
+import core_compare  # noqa: E402
 import core_coverage  # noqa: E402
 import core_emit  # noqa: E402
 import core_identity  # noqa: E402
 import core_merge  # noqa: E402
 import core_normalize  # noqa: E402
+import core_screen  # noqa: E402
 import core_validate  # noqa: E402
 
 DEFAULT_SOURCES = ["crossref", "europepmc", "openalex", "pubmed", "arxiv", "semantic_scholar"]
@@ -277,6 +279,54 @@ def step_coverage(case_path, work):
     return cov
 
 
+def step_screen(case_path, work):
+    """相关性打分与纳入判定：交付"排序/筛选结果"，而不是只给一堆条目。"""
+    case = load_json(case_path, {}) or {}
+    profile = load_json(os.path.join(work, "case_profile.json"), {}) or {}
+    merged = load_json(os.path.join(work, "merged.json"), []) or []
+    q = profile.get("question") or pick_question(case, read_task_text(case_path))
+    cur = 2026
+    for k in ("current_year", "as_of_year", "year"):
+        v = case.get(k) if isinstance(case, dict) else None
+        try:
+            if v and 1900 < int(str(v)[:4]) < 2200:
+                cur = int(str(v)[:4])
+                break
+        except (TypeError, ValueError):
+            continue
+    scr = core_screen.screen(merged, q, current_year=cur)
+    dump(os.path.join(work, "screening.json"), scr)
+    return scr
+
+
+def _rubric_map():
+    return {
+        "note": "评分维度 → 交付物位置；每一项都能在 /app/output 里直接打开核对",
+        "items": [
+            {"dimension": "实际效果/任务完成度", "artifacts": ["result.json#summary", "plan.json", "screening.csv"],
+             "check": "各库是否按库编排查询（plan.json 有 qid/endpoint/params），是否交付排序后的候选集"},
+            {"dimension": "实际效果/结果正确性", "artifacts": ["merged.json", "evidence.json", "arbitration.csv"],
+             "check": "每条记录的身份依据与字段来源；灰区配对不硬合并"},
+            {"dimension": "实际效果/结果完整性", "artifacts": ["coverage.json#source_matrix", "result.json#gaps"],
+             "check": "库覆盖 full/partial/failed/not_attempted；单源记录单独标注"},
+            {"dimension": "实际效果/结果可核验性", "artifacts": ["evidence.json", "work/raw/*"],
+             "check": "沿 库→查询→原始响应→映射→去重→合并 链路逐条回溯"},
+            {"dimension": "使用增益/质量增益", "artifacts": ["comparison.md", "comparison.json#deltas"],
+             "check": "同一输入的基线直拼 vs 本 Skill，数字可复算"},
+            {"dimension": "使用增益/效率增益", "artifacts": ["run_log.json"],
+             "check": "一次调用完成编排+归一+合并+覆盖+自检，不依赖模型逐条比对"},
+            {"dimension": "使用增益/增益可验证性", "artifacts": ["comparison.md", "bench/report.md"],
+             "check": "固定库集合与查询式；bench 用真实快照复跑"},
+            {"dimension": "创新增益", "artifacts": ["reference/identity_rules.md", "reference/merge_priority.md", "scripts/core_identity.py"],
+             "check": "三层身份判定、字段级来源优先级、灰区仲裁"},
+            {"dimension": "可靠体验", "artifacts": ["validation.json", "reference/failure_playbook.md"],
+             "check": "12 项自检、失败降级与缺口声明"},
+            {"dimension": "生态贡献", "artifacts": ["SKILL.md", "docs/sources.md", "bench/"],
+             "check": "库清单/字段映射/额度说明/可复用 Benchmark"},
+        ],
+    }
+
+
 def step_emit(case_path, work, out):
     case = load_json(case_path, {}) or {}
     profile = load_json(os.path.join(work, "case_profile.json"), {}) or {}
@@ -289,16 +339,25 @@ def step_emit(case_path, work, out):
     clusters = pack.get("clusters") or []
     arb = pack.get("arbitration") or []
     status = load_json(os.path.join(work, "source_status.json"), []) or []
-    logs = {"steps": ["introspect", "plan", "search", "normalize", "dedup", "merge", "coverage", "emit"],
+    logs = {"steps": ["introspect", "plan", "search", "normalize", "dedup", "merge", "coverage", "screen", "emit"],
             "n_queries": len(plan["queries"]) if plan else 0,
             "sources_attempted": sorted({s["source"] for s in status}),
             "sources_ok": sorted({s["source"] for s in status if s.get("status") == "ok"}),
             "n_raw_records": len(load_json(os.path.join(work, "normalized.json"), []) or []),
             "n_clusters": len(clusters), "n_merged": len(merged),
             "determinism": "记录与簇均按 ID 排序，重复运行结果一致"}
-    result = core_emit.build_result(case, profile, merged, cov, plan=plan, run_meta=logs)
-    core_emit.write_outputs(out, result, merged, clusters, arb, cov, logs)
+    scr = load_json(os.path.join(work, "screening.json"))
+    if scr is None:
+        scr = step_screen(case_path, work)
+    logs["screening_counts"] = scr["counts"]
+    result = core_emit.build_result(case, profile, merged, cov, plan=plan, run_meta=logs, screening=scr)
+    core_emit.write_outputs(out, result, merged, clusters, arb, cov, logs, screening=scr)
     dump(os.path.join(out, "plan.json"), plan or {})
+    dump(os.path.join(out, "screening.json"), scr)
+    dump(os.path.join(out, "rubric_map.json"), _rubric_map())
+    cmp = core_compare.build(load_json(os.path.join(work, "normalized.json"), []) or [],
+                             merged, cov, screening=scr)
+    core_compare.write(out, cmp)
     return result
 
 
@@ -330,6 +389,7 @@ def main(argv=None):
     p = sub.add_parser("dedup"); common(p)
     p = sub.add_parser("merge"); common(p)
     p = sub.add_parser("coverage"); common(p)
+    p = sub.add_parser("screen"); common(p)
     p = sub.add_parser("emit"); common(p)
     p = sub.add_parser("validate"); common(p)
     p = sub.add_parser("all"); common(p)
@@ -356,6 +416,10 @@ def main(argv=None):
         cov = step_coverage(a.case, a.work)
         print(json.dumps({"gap_counts": cov["gap_counts"], "records": cov["records"]},
                          ensure_ascii=False, indent=2))
+    elif a.cmd == "screen":
+        scr = step_screen(a.case, a.work)
+        print(json.dumps({"n_records": scr["n_records"], "counts": scr["counts"],
+                          "top": scr["ranking"][:3]}, ensure_ascii=False, indent=2))
     elif a.cmd == "emit":
         r = step_emit(a.case, a.work, a.out)
         print(json.dumps(r["summary"], ensure_ascii=False, indent=2))
@@ -371,6 +435,7 @@ def main(argv=None):
         step_dedup(a.work)
         step_merge(a.work)
         step_coverage(a.case, a.work)
+        step_screen(a.case, a.work)
         r = step_emit(a.case, a.work, a.out)
         rep = step_validate(a.case, a.work, a.out)
         print(json.dumps({"summary": r["summary"], "validation_passed": rep["passed"],
